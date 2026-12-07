@@ -5,6 +5,7 @@
 - **Project Name:** `ValoPulse C9`
 - **Elevator Pitch (<= 60 chars):** `VALORANT utility gap, OP threat & GRID scouting War Room`
 - **Live Interactive Demo:** https://briantrivo.github.io/valopulse-c9/
+- **Video Demo:** https://youtu.be/N6Lc1N9c0w8
 - **GitHub Repository:** https://github.com/briantrivo/valopulse-c9
 - **Built With:** `python`, `jetbrains`, `pycharm`, `valorant`, `grid-esports`, `html5`, `javascript`, `svg`
 - **Media:**

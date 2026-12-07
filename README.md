@@ -3,6 +3,7 @@
 Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (**Category 1: VALORANT / Game Changers** + Bonus **Best AI-Powered Workflow Story**).
 
 - **Live Tactical War Room (GitHub Pages):** https://briantrivo.github.io/valopulse-c9/
+- **Video Demo (1080p):** https://youtu.be/N6Lc1N9c0w8
 - **GitHub Repository:** https://github.com/briantrivo/valopulse-c9
 - **Category:** Category 1: VALORANT / Game Changers (Tactical Scouting, Utility Placement & Operator Profiler)
 - **License:** MIT

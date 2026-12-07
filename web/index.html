@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValoPulse C9 — Cloud9 VALORANT Tactical Scouting & Operator Profiler</title>
+  <style>
+    :root { --bg:#070d18; --panel:#0e1729; --line:#1e3050; --c9:#00a8ff; --cyan:#22d3ee; --mint:#34d399; --amber:#f59e0b; --red:#f43f5e; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at top,#0f203d 0%,var(--bg) 60%); color:var(--text); line-height:1.48; }
+    .wrap { max-width:1180px; margin:0 auto; padding:22px 20px 56px; }
+    .badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(0,168,255,.15); color:var(--c9); border:1px solid rgba(0,168,255,.4); }
+    h1 { margin:10px 0 4px; font-size:30px; letter-spacing:-0.02em; }
+    .sub { color:var(--muted); margin:0 0 18px; }
+    .kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:18px; }
+    .kpi div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+    .kpi span { display:block; font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:.04em; }
+    .kpi strong { font-size:18px; color:var(--cyan); }
+    .grid { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; }
+    @media (max-width:880px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+    .card h2 { margin:0 0 12px; font-size:16px; color:var(--c9); display:flex; justify-content:space-between; align-items:center; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    select, input, textarea { width:100%; background:#081020; border:1px solid var(--line); border-radius:8px; color:var(--text); padding:8px 10px; font:inherit; font-size:13px; }
+    button { background:linear-gradient(135deg,#0284c7,#00a8ff); color:#fff; border:0; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; font-size:13px; }
+    button.sec { background:#14233d; border:1px solid var(--line); }
+    .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    svg.minimap { width:100%; height:340px; background:linear-gradient(180deg,#091426,#060c17); border:1px solid var(--line); border-radius:10px; display:block; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .tier-CRITICAL { background:rgba(244,63,94,.2); color:#fda4af; border:1px solid #f43f5e; }
+    .tier-ELEVATED { background:rgba(245,158,11,.2); color:#fcd34d; border:1px solid #f59e0b; }
+    .tier-LOW { background:rgba(52,211,153,.2); color:#6ee7b7; border:1px solid #10b981; }
+    .list { margin:8px 0 0; padding-left:18px; font-size:13px; }
+    .list li { margin-bottom:6px; }
+    pre { background:#050a14; border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:12px; color:#bae6fd; max-height:280px; white-space:pre-wrap; }
+    .agent-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .chip { padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:#0a1324; color:var(--muted); cursor:pointer; font-size:12px; }
+    .chip.on { background:rgba(0,168,255,.22); border-color:var(--c9); color:#fff; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">Cloud9 x JetBrains Hackathon · Category 1: VALORANT Tactical War Room</span>
+    <h1>ValoPulse C9 — Tactical Scouting, Utility &amp; Operator Profiler</h1>
+    <p class="sub">Map-by-map utility gap detection, Operator (AWP) 4,700-credit threat matrix, and GRID Esports series scouting dossier generator.</p>
+
+    <div class="kpi">
+      <div><span>VCT Map Pool</span><strong id="kpiMap">Ascent (Attack)</strong></div>
+      <div><span>Utility Coverage</span><strong id="kpiCov">100%</strong></div>
+      <div><span>Operator Threat</span><strong id="kpiOp">CRITICAL (90%)</strong></div>
+      <div><span>Catalog Feed</span><strong id="kpiSrc">Ready</strong></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2><span>1. Tactical Minimap &amp; Utility Lineup Nodes</span><small id="nodeCountLabel"></small></h2>
+        <div class="controls">
+          <div><label>VCT Map</label><select id="mapSel"></select></div>
+          <div><label>Round Side</label><select id="sideSel"><option>Attack</option><option>Defense</option></select></div>
+          <div><label>Enemy Peak Credits (cr)</label><input id="credInput" type="number" min="800" max="9000" step="100" value="5800" /></div>
+        </div>
+        <label>Active Roster Comp (click to toggle &amp; test coverage gaps)</label>
+        <div id="agentChips" class="agent-chips"></div>
+        <svg id="minimap" class="minimap" viewBox="0 0 100 100" aria-label="VALORANT Tactical Map Nodes"></svg>
+        <ul id="nodeList" class="list"></ul>
+      </section>
+
+      <div>
+        <section class="card">
+          <h2><span>2. Operator (AWP) Economy &amp; Counter Matrix</span><span id="opBadge" class="pill tier-CRITICAL">CRITICAL</span></h2>
+          <p id="opSummary" style="font-size:13px;color:var(--muted);margin:0 0 8px;"></p>
+          <ul id="opCounters" class="list"></ul>
+          <h3 style="font-size:14px;color:var(--amber);margin:14px 0 6px;">Utility Gap Coaching Calls</h3>
+          <ul id="gapRecs" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2><span>3. Pre-Match GRID Scouting Dossier</span>
+            <span class="btn-row" style="margin:0;">
+              <button id="copyBtn" class="sec">Copy MD</button>
+              <button id="dlBtn">Download .md</button>
+            </span>
+          </h2>
+          <pre id="dossierOut"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PLAYBOOK = {
+      Ascent: [
+        { id:"ASC-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Omen", callout:"A Heaven", x:28, y:26, purpose:"Denies A Heaven AWPer & Tree crossfire" },
+        { id:"ASC-A-SMK2", site:"A", side:"Attack", kind:"Smoke", agent:"Omen", callout:"A Door / Tree", x:42, y:34, purpose:"Isolates Switch vs Catwalk split timing" },
+        { id:"ASC-A-REC1", site:"A", side:"Attack", kind:"Recon", agent:"Sova", callout:"A Dice Backwall", x:25, y:38, purpose:"Reveals Hell, Dice, and Generator anchor positions" },
+        { id:"ASC-A-FLS1", site:"A", side:"Attack", kind:"Flash", agent:"Kayo", callout:"A Main Pop High", x:22, y:54, purpose:"Blinds Wine/Hell peeks on entry" },
+        { id:"ASC-A-MOL1", site:"A", side:"Attack", kind:"Molotov", agent:"Kayo", callout:"A Generator Default", x:26, y:44, purpose:"Forces retake defuser off default cover" },
+        { id:"ASC-A-SEN1", site:"A", side:"Defense", kind:"Sentinel", agent:"Cypher", callout:"A Main One-Way & Trip", x:23, y:56, purpose:"Halts fast A crunch & catches Jett updraft" },
+        { id:"ASC-B-SMK1", site:"B", side:"Attack", kind:"Smoke", agent:"Omen", callout:"B Market & CT", x:64, y:30, purpose:"Cuts Market/CT double-swing during B lane hit" },
+        { id:"ASC-B-REC1", site:"B", side:"Attack", kind:"Recon", agent:"Sova", callout:"B Shed Pillar", x:78, y:36, purpose:"Clears Logs, Lane, and Back Site simultaneously" },
+        { id:"ASC-B-MOL1", site:"B", side:"Defense", kind:"Molotov", agent:"Killjoy", callout:"B Main Lane Choke", x:72, y:62, purpose:"Stalls 5-man B rush before Market rotate" },
+      ],
+      Bind: [
+        { id:"BND-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Brimstone", callout:"A Heaven & Triple", x:34, y:24, purpose:"Seals Lamps/Heaven off U-Hall take" },
+        { id:"BND-A-REC1", site:"A", side:"Attack", kind:"Recon", agent:"Fade", callout:"A Truck Roof", x:26, y:38, purpose:"Reveals U-Hall & Bench anchors" },
+        { id:"BND-A-FLS1", site:"A", side:"Attack", kind:"Flash", agent:"Breach", callout:"A Showers Wall", x:18, y:42, purpose:"Stuns Showers hold" },
+        { id:"BND-B-SEN1", site:"B", side:"Defense", kind:"Sentinel", agent:"Cypher", callout:"B Hookah + Long", x:68, y:52, purpose:"Alerts B split early" },
+      ],
+      Haven: [
+        { id:"HAV-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Omen", callout:"A Heaven & CT", x:22, y:24, purpose:"Blocks A Heaven OP angle from A Long" },
+        { id:"HAV-A-REC1", site:"A", side:"Attack", kind:"Recon", agent:"Sova", callout:"A Backwall High", x:24, y:34, purpose:"Sweeps Hell & Back Site before entry" },
+        { id:"HAV-B-FLS1", site:"B", side:"Defense", kind:"Flash", agent:"Breach", callout:"Mid Window Flash", x:50, y:48, purpose:"Supports Mid aggressive pick" },
+        { id:"HAV-C-SEN1", site:"C", side:"Defense", kind:"Sentinel", agent:"Cypher", callout:"C Long & Garage Trip", x:78, y:58, purpose:"Locks down C solo anchor" },
+      ],
+      Lotus: [
+        { id:"LOT-A-FLS1", site:"A", side:"Attack", kind:"Flash", agent:"Breach", callout:"A Rubble Fault Line", x:22, y:48, purpose:"Wins A Main orb control" },
+        { id:"LOT-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Omen", callout:"A Stairs & Drop", x:26, y:28, purpose:"Seals Tree/Heaven" },
+        { id:"LOT-C-REC1", site:"C", side:"Attack", kind:"Recon", agent:"Fade", callout:"C Waterfall Roof", x:78, y:36, purpose:"Reveals Bend & Waterfall" },
+        { id:"LOT-C-SEN1", site:"C", side:"Defense", kind:"Sentinel", agent:"Killjoy", callout:"C Mound Lockdown", x:75, y:52, purpose:"Anchors Door retake" },
+      ],
+      Sunset: [
+        { id:"SUN-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Omen", callout:"A Alley & CT", x:26, y:26, purpose:"Isolates Elbow fight safely" },
+        { id:"SUN-B-REC1", site:"B", side:"Attack", kind:"Recon", agent:"Sova", callout:"B Pillar High", x:76, y:34, purpose:"Checks Market & Pillar hold" },
+        { id:"SUN-B-SEN1", site:"B", side:"Defense", kind:"Sentinel", agent:"Cypher", callout:"B Main Trip", x:74, y:58, purpose:"Punishes B Main burst" },
+      ],
+      Abyss: [
+        { id:"ABY-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Astra", callout:"A Bridge & Secret", x:24, y:28, purpose:"Blocks deep A Main OP peek" },
+        { id:"ABY-B-REC1", site:"B", side:"Attack", kind:"Recon", agent:"Sova", callout:"B Danger Tower", x:76, y:36, purpose:"Scans Heaven elevation" },
+      ],
+      Pearl: [
+        { id:"PRL-A-SMK1", site:"A", side:"Attack", kind:"Smoke", agent:"Astra", callout:"A Dugout & Flowers", x:26, y:26, purpose:"Blocks Art/CT split angles" },
+        { id:"PRL-B-REC1", site:"B", side:"Attack", kind:"Recon", agent:"Fade", callout:"B Ramp Hall", x:76, y:40, purpose:"Tags B Long ramp AWPer" },
+      ],
+    };
+    const SIGHTLINES = {
+      Ascent: [{ lane:"Mid Link -> Mid Top", x1:52, y1:34, x2:50, y2:64, counter:"Mid Catwalk smoke + Kayo/Sova knife" }, { lane:"A Heaven -> A Main", x1:28, y1:24, x2:22, y2:58, counter:"Double-smoke Heaven/Door + high flash" }],
+      Bind: [{ lane:"B Long -> Garden", x1:74, y1:30, x2:76, y2:70, counter:"Fade Haunt over B Long wall + Hookah split" }],
+      Haven: [{ lane:"C Long -> Cubby", x1:78, y1:30, x2:78, y2:72, counter:"Omen blind + Sova drone down C Long" }],
+      Lotus: [{ lane:"C Mound Cross", x1:78, y1:32, x2:76, y2:66, counter:"Fade Eye on Waterfall + Raze satchels" }],
+      Sunset: [{ lane:"Mid Top -> Courtyard", x1:50, y1:32, x2:50, y2:66, counter:"Early Mid Top smoke or Breach stun" }],
+      Abyss: [{ lane:"B Long Danger", x1:76, y1:28, x2:76, y2:70, counter:"Astra smoke Danger + Sova Recon Tower" }],
+      Pearl: [{ lane:"B Long Ramp", x1:76, y1:28, x2:76, y2:74, counter:"Astra Pull + Fade Prowler down Ramp" }],
+    };
+    const COLORS = { Smoke:"#38bdf8", Recon:"#34d399", Flash:"#f59e0b", Molotov:"#f43f5e", Sentinel:"#c084fc" };
+    const ROSTER = ["Jett","Omen","Sova","Kayo","Cypher","Killjoy","Fade","Breach","Astra","Brimstone"];
+    let activeAgents = new Set(["Jett","Omen","Sova","Kayo","Cypher"]);
+
+    const mapSel = document.getElementById("mapSel");
+    Object.keys(PLAYBOOK).forEach((m) => { const o = new Option(m, m); mapSel.add(o); });
+
+    const chipsEl = document.getElementById("agentChips");
+    ROSTER.forEach((a) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (activeAgents.has(a) ? " on" : "");
+      btn.textContent = a;
+      btn.onclick = () => { activeAgents.has(a) ? activeAgents.delete(a) : activeAgents.add(a); btn.classList.toggle("on"); update(); };
+      chipsEl.append(btn);
+    });
+
+    async function probeCatalog() {
+      try {
+        const res = await fetch("/api/catalog");
+        if (res.ok) { const j = await res.json(); document.getElementById("kpiSrc").textContent = `${j.agent_count} Agents (${j.source})`; return; }
+      } catch {}
+      try {
+        const r = await fetch("https://valorant-api.com/v1/agents?isPlayableCharacter=true");
+        if (r.ok) { const j = await r.json(); document.getElementById("kpiSrc").textContent = `${j.data.length} Agents Live API`; return; }
+      } catch {}
+      document.getElementById("kpiSrc").textContent = "Offline VCT Pack";
+    }
+
+    function update() {
+      const mapName = mapSel.value;
+      const side = document.getElementById("sideSel").value;
+      const credits = Number(document.getElementById("credInput").value || 0);
+      const nodes = PLAYBOOK[mapName].filter((n) => n.side === side);
+      const displayNodes = nodes.length ? nodes : PLAYBOOK[mapName];
+      const matched = displayNodes.filter((n) => activeAgents.has(n.agent));
+      const req = side === "Attack" ? ["Smoke","Recon","Flash"] : ["Sentinel","Smoke"];
+      const present = new Set(matched.map((n) => n.kind));
+      const missing = req.filter((k) => !present.has(k));
+      const cov = Math.round(((req.length - missing.length) / req.length) * 100);
+
+      let tier = "LOW", pct = 10, note = `Below 4,700 credit floor (short ${Math.max(0, 4700 - credits)} cr).`;
+      if (credits >= 5700 && activeAgents.has("Jett")) { tier = "CRITICAL"; pct = 90; note = "Full Operator + Heavy Armor + Escape Dash window active."; }
+      else if (credits >= 4700) { tier = "ELEVATED"; pct = 68; note = "Glass-cannon Operator window active (>=4,700 cr)."; }
+
+      document.getElementById("kpiMap").textContent = `${mapName} (${side})`;
+      document.getElementById("kpiCov").textContent = `${cov}%`;
+      document.getElementById("kpiOp").textContent = `${tier} (${pct}%)`;
+      document.getElementById("nodeCountLabel").textContent = `${matched.length}/${displayNodes.length} active nodes`;
+
+      const badge = document.getElementById("opBadge");
+      badge.textContent = tier;
+      badge.className = `pill tier-${tier}`;
+      document.getElementById("opSummary").textContent = `${credits} credits — ${note}`;
+
+      const sls = SIGHTLINES[mapName] || [];
+      document.getElementById("opCounters").innerHTML = sls.map((s) => `<li><strong>${s.lane}:</strong> ${s.counter}</li>`).join("");
+      const recs = missing.length ? missing.map((m) => `Missing <strong>${m}</strong> on ${mapName} (${side}). Add matching utility role.`) : [`Balanced utility kit ready on ${mapName} (${side}). Prioritize trade spacing.`];
+      document.getElementById("gapRecs").innerHTML = recs.map((r) => `<li>${r}</li>`).join("");
+
+      const svg = document.getElementById("minimap");
+      const linesSvg = sls.map((s) => `<line x1="${s.x1}" y1="${s.y1}" x2="${s.x2}" y2="${s.y2}" stroke="#f43f5e" stroke-width="0.9" stroke-dasharray="2 1.5" opacity="0.85"><title>OP Sightline: ${s.lane}</title></line>`).join("");
+      const nodesSvg = displayNodes.map((n) => {
+        const on = activeAgents.has(n.agent);
+        return `<g opacity="${on ? 1 : 0.35}"><circle cx="${n.x}" cy="${n.y}" r="2.8" fill="${COLORS[n.kind] || '#38bdf8'}" stroke="#fff" stroke-width="0.5"><title>${n.kind} (${n.agent}) @ ${n.callout}</title></circle><text x="${n.x+3.5}" y="${n.y+1}" font-size="3" fill="#e2e8f0">${n.callout}</text></g>`;
+      }).join("");
+      svg.innerHTML = `<rect x="4" y="4" width="92" height="92" rx="4" fill="none" stroke="#1e3050" stroke-width="0.7" /><text x="8" y="12" font-size="4.2" fill="#38bdf8" font-weight="bold">${mapName.toUpperCase()} · ${side.toUpperCase()}</text>${linesSvg}${nodesSvg}`;
+      document.getElementById("nodeList").innerHTML = displayNodes.map((n) => `<li><strong>[${n.kind}] ${n.agent}</strong> @ <code>${n.callout}</code> — ${n.purpose}</li>`).join("");
+
+      const md = [
+        `# ValoPulse C9 — Tactical Dossier (${mapName} · ${side})`,
+        `- Active Roster: ${Array.from(activeAgents).join(", ")}`,
+        `- Utility Coverage: ${cov}% | Missing: ${missing.join(", ") || "None"}`,
+        `- Operator Threat (${credits} cr): ${tier} (${pct}%) — ${note}`,
+        `## Counter Protocols`,
+        ...sls.map((s) => `- ${s.lane}: ${s.counter}`),
+        `## Utility Lineups`,
+        ...displayNodes.map((n) => `- ${n.kind} (${n.agent}) @ ${n.callout}: ${n.purpose}`),
+      ].join("\n");
+      document.getElementById("dossierOut").textContent = md;
+    }
+
+    document.getElementById("copyBtn").onclick = async () => {
+      await navigator.clipboard?.writeText(document.getElementById("dossierOut").textContent);
+      document.getElementById("copyBtn").textContent = "Copied!";
+      setTimeout(() => (document.getElementById("copyBtn").textContent = "Copy MD"), 1200);
+    };
+    document.getElementById("dlBtn").onclick = () => {
+      const b = new Blob([document.getElementById("dossierOut").textContent], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = `valopulse_${mapSel.value.toLowerCase()}_dossier.md`;
+      a.click();
+    };
+
+    mapSel.onchange = update;
+    document.getElementById("sideSel").onchange = update;
+    document.getElementById("credInput").oninput = update;
+    probeCatalog();
+    update();
+  </script>
+</body>
+</html>
